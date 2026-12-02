@@ -100,9 +100,9 @@ Catatan: FR-01–FR-10 diadaptasi dari PRD v1.1; FR-11–FR-16 ditambahkan oleh 
 ### A4. Open decisions and risks
 
 **Open decisions (material, blocking).**
-- **OD-01** Skema deployment. **Untuk runtime pengembangan/sub-proyek 1 sudah diputuskan: Groq free tier + `openai/gpt-oss-20b` + embedding `nomic-embed-text-v1.5` (Opsi 2)**, disetujui pengguna. Untuk **deployment produksi** masih terbuka: on-premise GPU, hybrid, full cloud, atau stack gratis Cloudflare. Yang masih memengaruhi T-15/T-16 adalah keputusan produksi tersebut; T-03 tidak lagi menunggu OD-01 untuk tahap ini.
-- **OD-02** Kanal rilis pertama: web portal saja, atau sekalian WhatsApp/Telegram. Memengaruhi T-01/T-12 dan scope P2.
-- **OD-03** Apakah 19 template di `TemplateAI.csv` sudah final dan ditandatangani admin (AS-02 perlu konfirmasi). Memengaruhi FR-11/T-04.
+- **OD-01 (Diputuskan 2026-12-02)** Skema deployment. **Runtime pengembangan/sub-proyek 1:** Groq free tier + `openai/gpt-oss-20b` + embedding `nomic-embed-text-v1.5` (Opsi 2). **Deployment produksi:** Dipilih **Opsi D — stack gratis Cloudflare** (Workers, Workers AI / endpoint gratis, Vectorize, D1/KV, R2, Pages) sesuai preferensi anggaran gratis pengguna. Tidak memblokir T-15/T-16 lagi.
+- **OD-02 (Diputuskan 2026-12-02)** Kanal rilis pertama: **Web saja** (web portal/widget sebagai MVP; WhatsApp/Telegram masuk fase berikutnya).
+- **OD-03 (Diputuskan 2026-12-02)** 19 template di `TemplateAI.csv` **sudah final dan disetujui**. Memengaruhi FR-11/T-04.
 
 **Risks and mitigations.**
 - RSK-01 Halusinasi (diwariskan): system prompt ketat, reranker, sitasi wajib, temperature 0,1.
@@ -169,8 +169,8 @@ LLM `openai/gpt-oss-20b` via vLLM/Ollama atau cloud inference; embedding `BAAI/b
 | D-03 Retrieval | Hybrid search (pgvector + BM25) + `bge-reranker-v2-m3` Top-5 | Vector-only gagal pada kode/formulir/SITU/iGracias/iSAM | Biaya komputasi; semantic cache Redis |
 | D-04 Guardrails | Jawab hanya dari konteks, wajib sitasi, fallback ke kontak resmi, temperature 0,1 | Jawaban bebas → halusinasi | RSK-01; red teaming T-14 |
 | D-05 Privasi log | Anonimisasi email & Ticket ID sebelum evaluasi; log aplikasi tanpa PII | Menyimpan log mentah melanggar UU PDP | RSK-05; pemeriksaan otomatis T-13 |
-| D-06 Deployment | Belum dipilih (OD-01); kandidat utama Opsi D tier gratis Cloudflare karena preferensi anggaran pengguna | Opsi A/B/C dari PRD (berbayar); Opsi D mengganti FastAPI→Workers, pgvector/Redis→Vectorize/D1/KV, LLM→Workers AI atau endpoint gratis, Docker→Wrangler | Blokir T-03/T-15; keputusan di T-01; perubahan model LLM bersifat material → ACC |
-| D-07 Kanal rilis | Web widget sebagai MVP; WA/Telegram P2 (OD-02) | Bot pesan sejak awal menambah scope integrasi | Tidak ada; keputusan di T-01 |
+| D-06 Deployment | Dipilih **Opsi D (tier gratis Cloudflare)** untuk produksi (Workers, Vectorize, D1/KV, Workers AI / endpoint gratis, R2, Pages, Wrangler) sesuai keputusan OD-01 (2026-12-02); runtime dev tetap Opsi 2 (Groq) | Opsi A/B/C dari PRD (berbayar) | Batas kuota gratis Cloudflare (AS-06: 10 ms CPU/req, 100k req/hari, 10k neuron/hari); T-01 selesai |
+| D-07 Kanal rilis | **Web saja** sebagai MVP (WA/Telegram ditunda ke fase berikutnya) sesuai keputusan OD-02 (2026-12-02) | Bot pesan sejak awal menambah scope integrasi | Tidak ada; T-01 selesai |
 | D-08 Penanganan beda nilai Lampiran II/IV | Simpan apa adanya + catatan kurasi; admin validasi saat UAT | Mengoreksi diam-diam mengubah dokumen resmi | RSK-06; T-04 mencatat, T-09/T-13 memvalidasi |
 | D-09 Mode anggaran | Utamakan tier gratis/near-zero; biaya sebagai kriteria OD-01 | Opsi A/B/C berbayar; tetap bisa dipilih bila manfaatnya melebihi biaya dan disetujui | Batas gratis Workers (10 ms CPU, 100k req/hari) dan Workers AI (10k neuron/hari) dapat membatasi kualitas; validasi beban di T-14 |
 | D-10 Sub-proyek 1 | Embedding + generasi via Groq; vektor di `data/store.json`; prioritas sumber di prompt | Embedding lokal (Opsi 1) atau keyword-only; pgvector sejak awal | Kuota 8K TPM; kualitas embedding ID belum teruji; `MIN_SCORE` perlu tuning; diverifikasi oleh 6 pertanyaan uji |
@@ -195,7 +195,7 @@ Statuses: Todo / In Progress / Blocked / Done. A task is Done only with acceptan
 
 | ID | Outcome | Requirement links | Dependencies | Status |
 | --- | --- | --- | --- | --- |
-| T-01 | Putuskan skema deployment & kanal rilis, catat di plan | A4, D-06, D-07 | None | Blocked |
+| T-01 | Putuskan skema deployment & kanal rilis, catat di plan | A4, D-06, D-07 | None | Done |
 | T-02 | Scaffold Python + pytest + SDK Groq (tanpa docker untuk sub-proyek 1) | FR-08, RSK-07 | None | Todo |
 | T-03 | Konektivitas Groq & konfigurasi model (tanpa model lokal) | FR-01, D-10 | T-02 | Todo |
 | T-04 | Ingestion SK TAK MD + TemplateAI.csv → `data/store.json` | FR-02, FR-08, FR-11, D-10 | T-02, T-03 | Todo |
@@ -215,15 +215,15 @@ Langkah implementasi terperinci untuk T-02–T-06 ada di bagian **"Detailed impl
 | T-16 | Dokumentasi admin & go-live | FR-16 | T-15 | Todo |
 
 ### T-01 - Putuskan skema deployment & kanal rilis
-- Status: Blocked
+- Status: Done
 - Requirements: A4, D-06, D-07
 - Dependencies: None
 - Files/components: `.agents/1-PRD-UTUH.md` (bagian A4/B3), tidak ada kode
 - Acceptance criteria: OD-01 dan OD-02 terjawab dengan mempertimbangkan preferensi anggaran gratis; keputusan dan alasannya tercatat; revisi plan dibuat bila mengubah A/B secara material (termasuk penggantian model LLM bila memilih Opsi D)
 - Verification: baca ulang A4/B3 dan cocokkan dengan pernyataan keputusan pengguna
-- Evidence: Not run
-- Blocker: OD-01 (on-premise/hybrid/full cloud) dan OD-02 (web saja / + WA/Telegram) belum dijawab
-- Next action: Tanyakan OD-01/OD-02 setelah ACC; jangan mulai T-03/T-15 sebelum keputusan
+- Evidence: Tanggal 2026-12-02 — Pengguna menyetujui: (1) OD-01 produksi = Cloudflare stack gratis (Opsi D), (2) OD-02 kanal = Web saja, (3) OD-03 `TemplateAI.csv` = Sudah disetujui/final. Dicatat di A4 dan B3 (D-06, D-07).
+- Blocker: None
+- Next action: Lanjut ke task berikutnya (T-02–T-06 untuk sub-proyek 1) dan update status issue #1 serta lepas blocker #15 di GitHub.
 
 T-02–T-06 untuk sub-proyek 1 tidak diuraikan di sini lagi. Detail langkah, file, test, dan acceptance criteria ada di bagian **"Detailed implementation plan — sub-proyek 1 (Rev 2)"** di bawah; bagian itu menggantikan uraian lama yang masih memakai docker-compose, pgvector, dan model lokal.
 
@@ -323,7 +323,7 @@ T-02–T-06 untuk sub-proyek 1 tidak diuraikan di sini lagi. Detail langkah, fil
 - Acceptance criteria: Seluruh layanan naik dari satu compose; HTTPS aktif; prosedur rollback teruji
 - Verification: `docker compose up`; kunjungi domain; simulasi rollback
 - Evidence: Not run
-- Blocker: Menunggu OD-01
+- Blocker: None (OD-01 sudah diputuskan 2026-12-02: Opsi D Cloudflare stack gratis)
 - Next action: Setelah T-11, T-12, T-14 & T-01
 
 ### T-16 - Dokumentasi admin & go-live
