@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 
 import { CitationItem, streamChat, submitFeedback } from "../lib/chat-client";
@@ -168,6 +169,12 @@ export function ChatWidget() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/admin"
+              className="rounded-lg border border-white/30 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Admin
+            </Link>
             <a
               href="https://situ-kem.telkomuniversity.ac.id/tak"
               target="_blank"
