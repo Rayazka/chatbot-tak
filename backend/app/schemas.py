@@ -86,3 +86,38 @@ class DocumentDeactivateResponse(BaseModel):
     doc_id: str
     status_aktif: bool
     chunks_updated: int
+
+
+class QueryLogEntry(BaseModel):
+    id: str
+    question: str
+    intent: str
+    status: Literal["answered", "failed"]
+    created_at: int
+
+
+class IntentCount(BaseModel):
+    intent: str
+    count: int
+
+
+class QuestionCount(BaseModel):
+    question: str
+    count: int
+
+
+class FeedbackSummary(BaseModel):
+    total: int
+    up: int
+    down: int
+
+
+class LogsAnalyticsResponse(BaseModel):
+    total_queries: int
+    answered_count: int
+    failed_count: int
+    top_intents: list[IntentCount]
+    top_questions: list[QuestionCount]
+    failed_questions: list[QuestionCount]
+    feedback_summary: FeedbackSummary
+    recent_logs: list[QueryLogEntry]

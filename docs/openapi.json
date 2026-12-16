@@ -259,6 +259,56 @@
           }
         }
       }
+    },
+    "/api/logs": {
+      "get": {
+        "tags": [
+          "logs"
+        ],
+        "summary": "Ringkasan analitik pertanyaan anonim dan feedback (admin)",
+        "operationId": "get_logs_api_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "top_n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 5,
+              "title": "Top N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogsAnalyticsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -507,6 +557,29 @@
         ],
         "title": "FeedbackResponse"
       },
+      "FeedbackSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "up": {
+            "type": "integer",
+            "title": "Up"
+          },
+          "down": {
+            "type": "integer",
+            "title": "Down"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "up",
+          "down"
+        ],
+        "title": "FeedbackSummary"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -519,6 +592,24 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "IntentCount": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent",
+          "count"
+        ],
+        "title": "IntentCount"
       },
       "LoginRequest": {
         "properties": {
@@ -575,6 +666,120 @@
           "role"
         ],
         "title": "LoginResponse"
+      },
+      "LogsAnalyticsResponse": {
+        "properties": {
+          "total_queries": {
+            "type": "integer",
+            "title": "Total Queries"
+          },
+          "answered_count": {
+            "type": "integer",
+            "title": "Answered Count"
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count"
+          },
+          "top_intents": {
+            "items": {
+              "$ref": "#/components/schemas/IntentCount"
+            },
+            "type": "array",
+            "title": "Top Intents"
+          },
+          "top_questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionCount"
+            },
+            "type": "array",
+            "title": "Top Questions"
+          },
+          "failed_questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionCount"
+            },
+            "type": "array",
+            "title": "Failed Questions"
+          },
+          "feedback_summary": {
+            "$ref": "#/components/schemas/FeedbackSummary"
+          },
+          "recent_logs": {
+            "items": {
+              "$ref": "#/components/schemas/QueryLogEntry"
+            },
+            "type": "array",
+            "title": "Recent Logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_queries",
+          "answered_count",
+          "failed_count",
+          "top_intents",
+          "top_questions",
+          "failed_questions",
+          "feedback_summary",
+          "recent_logs"
+        ],
+        "title": "LogsAnalyticsResponse"
+      },
+      "QueryLogEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "integer",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "intent",
+          "status",
+          "created_at"
+        ],
+        "title": "QueryLogEntry"
+      },
+      "QuestionCount": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "count"
+        ],
+        "title": "QuestionCount"
       },
       "ValidationError": {
         "properties": {

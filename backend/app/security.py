@@ -2,7 +2,9 @@ import re
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(r"(?<!\d)(?:\+62|62|08)\d{8,12}(?!\d)")
-_TICKET_RE = re.compile(r"\b(?:TKT|TICKET|INC|REQ)[-_]?\d{4,}\b", re.IGNORECASE)
+_TICKET_RE = re.compile(
+    r"\b(?:[A-Z]\d{6}-\d+|(?:TKT|TICKET|INC|REQ)[-_]?\d{4,})\b", re.IGNORECASE
+)
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 _INJECTION_PATTERNS = (

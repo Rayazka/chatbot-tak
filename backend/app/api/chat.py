@@ -79,6 +79,17 @@ def create_chat_router() -> APIRouter:
             )
             for token in _iter_safe_tokens(token_stream):
                 yield _format_sse("token", {"token": token})
+            is_answered = len(citations) > 0
+            intent = (
+                (citations[0].get("bagian") or citations[0].get("sumber") or "umum")
+                if is_answered
+                else "tidak_terjawab"
+            )
+            state.query_log_store.record(
+                question=safe_question,
+                intent=intent,
+                status="answered" if is_answered else "failed",
+            )
             yield _format_sse("citations", {"citations": citations})
             yield _format_sse(
                 "done",
