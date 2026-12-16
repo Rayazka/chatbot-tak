@@ -2,6 +2,7 @@ import os
 import secrets
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.chat import create_chat_router
 from backend.app.api.documents import create_documents_router
@@ -25,6 +26,20 @@ def create_app(
         title="Chatbot TAK API",
         version="0.1.0",
         description="API layanan RAG Chatbot TAK Telkom University",
+    )
+    allowed_origins = [
+        o.strip()
+        for o in os.environ.get(
+            "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+        ).split(",")
+        if o.strip()
+    ]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
     )
     app.state.embed_fn = embed_fn
     app.state.llm_client = llm_client
