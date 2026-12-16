@@ -1,7 +1,12 @@
+import os
+import secrets
+
 from fastapi import FastAPI
 
 from backend.app.api.chat import create_chat_router
+from backend.app.api.documents import create_documents_router
 from backend.app.api.feedback import InMemoryFeedbackStore, create_feedback_router
+from backend.app.auth import create_auth_router
 from chat.memory import InMemorySessionStore
 
 
@@ -11,6 +16,8 @@ def create_app(
     vector_store=None,
     memory=None,
     feedback_store=None,
+    admin_password_hash=None,
+    auth_secret=None,
 ) -> FastAPI:
     app = FastAPI(
         title="Chatbot TAK API",
@@ -24,13 +31,19 @@ def create_app(
     app.state.feedback_store = (
         feedback_store if feedback_store is not None else InMemoryFeedbackStore()
     )
+    app.state.admin_password_hash = admin_password_hash
+    app.state.auth_secret = (
+        auth_secret or os.environ.get("AUTH_SECRET") or secrets.token_hex(32)
+    )
 
     @app.get("/health", tags=["system"])
     def health():
         return {"status": "ok"}
 
+    app.include_router(create_auth_router())
     app.include_router(create_chat_router())
     app.include_router(create_feedback_router())
+    app.include_router(create_documents_router())
     return app
 
 

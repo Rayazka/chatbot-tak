@@ -47,3 +47,42 @@ class FeedbackResponse(BaseModel):
     status: str
     id: str
     rating: Literal["up", "down"]
+
+
+class LoginRequest(BaseModel):
+    role: Literal["mahasiswa", "admin"]
+    password: str | None = Field(default=None, max_length=256)
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    role: Literal["mahasiswa", "admin"]
+
+
+class DocumentSummary(BaseModel):
+    doc_id: str
+    sumber: str
+    jenis: str
+    tahun_berlaku: int
+    status_aktif: bool
+    chunk_count: int
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentSummary]
+
+
+class DocumentUploadResponse(BaseModel):
+    doc_id: str
+    sumber: str
+    tahun_berlaku: int
+    status_aktif: bool
+    chunks_added: int
+    errors: int
+
+
+class DocumentDeactivateResponse(BaseModel):
+    doc_id: str
+    status_aktif: bool
+    chunks_updated: int
