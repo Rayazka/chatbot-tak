@@ -16,6 +16,7 @@ def answer(
     session_id=None,
     memory=None,
     rewrite_fn=None,
+    citations_out=None,
 ):
     active_memory = (
         memory if memory is not None else (_DEFAULT_MEMORY if session_id else None)
@@ -29,6 +30,19 @@ def answer(
     effective_query = rewriter(question, history, client=client) if history else question
 
     chunks = search(effective_query, embed_fn, store=store)
+    if citations_out is not None:
+        seen = set()
+        for chunk in chunks:
+            meta = chunk.get("metadata", {})
+            key = (meta.get("sumber", ""), meta.get("bagian", ""))
+            if key not in seen:
+                seen.add(key)
+                citations_out.append({
+                    "sumber": key[0],
+                    "bagian": key[1],
+                    "skor": chunk.get("skor", 0.0),
+                })
+
     messages = build_prompt(effective_query, chunks, history=history)
     if messages is None:
         yield FALLBACK_TEXT
