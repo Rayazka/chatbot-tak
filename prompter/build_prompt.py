@@ -13,7 +13,7 @@ SYSTEM_PROMPT = (
 )
 
 
-def build_prompt(question, chunks):
+def build_prompt(question, chunks, history=None):
     if not chunks:
         return None
     context = "\n\n".join(
@@ -21,7 +21,13 @@ def build_prompt(question, chunks):
         f"(Sumber: {c['metadata']['sumber']}, {c['metadata']['bagian']})"
         for i, c in enumerate(chunks)
     )
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"KONTEKS:\n{context}\n\nPERTANYAAN:\n{question}"},
-    ]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if history:
+        messages.extend(
+            {"role": m["role"], "content": m["content"]}
+            for m in history
+        )
+    messages.append(
+        {"role": "user", "content": f"KONTEKS:\n{context}\n\nPERTANYAAN:\n{question}"}
+    )
+    return messages
