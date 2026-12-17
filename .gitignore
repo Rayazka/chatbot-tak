@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .env
 .pytest_cache/
+data/*.json
+data/*.tmp
+!data/.gitkeep
+*.tsbuildinfo

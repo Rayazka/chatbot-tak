@@ -188,3 +188,57 @@ def test_upload_rejects_unsupported_file_type():
         files={"file": ("malware.exe", b"MZ", "application/octet-stream")},
     )
     assert resp.status_code == 415
+
+
+def test_admin_upload_accepts_pdf_and_docx():
+    from io import BytesIO
+
+    from docx import Document
+
+    from tests.test_extract import _minimal_pdf
+
+    app = _make_test_app()
+    client = TestClient(app)
+    login = client.post(
+        "/api/auth/login",
+        json={"role": "admin", "password": "rahasia-admin"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    pdf_resp = client.post(
+        "/api/documents",
+        headers=headers,
+        files={
+            "file": (
+                "aturan.pdf",
+                _minimal_pdf("Nilai minimal TAK 60"),
+                "application/pdf",
+            )
+        },
+        data={"sumber": "PDF Uji", "tahun_berlaku": "2025"},
+    )
+    assert pdf_resp.status_code == 201
+    assert pdf_resp.json()["chunks_added"] >= 1
+
+    document = Document()
+    document.add_heading("Pasal 7", level=2)
+    document.add_paragraph("Sanksi pemalsuan dokumen TAK.")
+    buffer = BytesIO()
+    document.save(buffer)
+    docx_resp = client.post(
+        "/api/documents",
+        headers=headers,
+        files={
+            "file": (
+                "aturan.docx",
+                buffer.getvalue(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+        data={"sumber": "DOCX Uji", "tahun_berlaku": "2025"},
+    )
+    assert docx_resp.status_code == 201
+    assert docx_resp.json()["chunks_added"] >= 1
+
+    docs = client.get("/api/documents", headers=headers).json()["documents"]
+    assert {d["sumber"] for d in docs} == {"PDF Uji", "DOCX Uji"}

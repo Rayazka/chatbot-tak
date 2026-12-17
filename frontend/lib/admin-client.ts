@@ -150,19 +150,36 @@ export async function uploadDocument(
   );
 }
 
-export async function deactivateDocument(
+async function setDocumentStatus(
   accessToken: string,
   docId: string,
-  fetchImpl: typeof fetch = fetch
+  action: "deactivate" | "activate",
+  fetchImpl: typeof fetch
 ): Promise<DocumentDeactivateResult> {
   return requestJson<DocumentDeactivateResult>(
-    `/api/documents/${encodeURIComponent(docId)}/deactivate`,
+    `/api/documents/${encodeURIComponent(docId)}/${action}`,
     {
       method: "PATCH",
       headers: { Authorization: `Bearer ${accessToken}` },
     },
     fetchImpl
   );
+}
+
+export async function deactivateDocument(
+  accessToken: string,
+  docId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<DocumentDeactivateResult> {
+  return setDocumentStatus(accessToken, docId, "deactivate", fetchImpl);
+}
+
+export async function activateDocument(
+  accessToken: string,
+  docId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<DocumentDeactivateResult> {
+  return setDocumentStatus(accessToken, docId, "activate", fetchImpl);
 }
 
 export async function fetchLogsAnalytics(

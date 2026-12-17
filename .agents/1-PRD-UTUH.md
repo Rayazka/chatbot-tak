@@ -196,23 +196,23 @@ Statuses: Todo / In Progress / Blocked / Done. A task is Done only with acceptan
 | ID | Outcome | Requirement links | Dependencies | Status |
 | --- | --- | --- | --- | --- |
 | T-01 | Putuskan skema deployment & kanal rilis, catat di plan | A4, D-06, D-07 | None | Blocked |
-| T-02 | Scaffold Python + pytest + SDK Groq (tanpa docker untuk sub-proyek 1) | FR-08, RSK-07 | None | Todo |
-| T-03 | Konektivitas Groq & konfigurasi model (tanpa model lokal) | FR-01, D-10 | T-02 | Todo |
-| T-04 | Ingestion SK TAK MD + TemplateAI.csv → `data/store.json` | FR-02, FR-08, FR-11, D-10 | T-02, T-03 | Todo |
-| T-05 | Retrieval cosine Top-5 + filter skor/status (belum BM25/reranker) | FR-02, FR-11, D-10 | T-04 | Todo |
-| T-06 | Prompt guardrail + sitasi + fallback + demo terminal streaming | FR-01, FR-02, FR-05, FR-11, FR-14 | T-05 | Todo |
+| T-02 | Scaffold Python + pytest + SDK Groq (tanpa docker untuk sub-proyek 1) | FR-08, RSK-07 | None | Done |
+| T-03 | Konektivitas Groq & konfigurasi model (tanpa model lokal) | FR-01, D-10 | T-02 | Blocked |
+| T-04 | Ingestion SK TAK MD + TemplateAI.csv → `data/store.json` | FR-02, FR-08, FR-11, D-10 | T-02, T-03 | Blocked |
+| T-05 | Retrieval cosine Top-5 + filter skor/status (belum BM25/reranker) | FR-02, FR-11, D-10 | T-04 | Done |
+| T-06 | Prompt guardrail + sitasi + fallback + demo terminal streaming | FR-01, FR-02, FR-05, FR-11, FR-14 | T-05 | Blocked |
 
 Langkah implementasi terperinci untuk T-02–T-06 ada di bagian **"Detailed implementation plan — sub-proyek 1"** di bawah. T-01 dan T-07–T-16 tetap berupa ringkasan sampai sub-proyeknya masing-masing dibahas.
-| T-07 | Chat memory & query rewriting via Redis | FR-03 | T-02, T-05 | Todo |
-| T-08 | FastAPI `/api/chat` SSE + `/api/feedback` | FR-01, FR-06, FR-14 | T-06, T-07 | Todo |
-| T-09 | Autentikasi admin + kelola dokumen (unggah/nonaktifkan) | FR-07, FR-08, FR-09 | T-02, T-04 | Todo |
-| T-10 | Log & analitik pertanyaan anonim + ringkasan feedback | FR-10, FR-12 | T-08, T-09 | Todo |
-| T-11 | Web chat widget: quick prompts, streaming Markdown, feedback, responsif | FR-01, FR-04, FR-06, FR-15 | T-08 | Todo |
-| T-12 | Dashboard admin UI | FR-07, FR-09, FR-10 | T-09, T-10 | Todo |
-| T-13 | Dataset evaluasi 30–50 pertanyaan + uji akurasi & anonimisasi | FR-02, FR-11, FR-12, AS-04 | T-04, T-06 | Todo |
-| T-14 | Red teaming, uji performa & privasi | FR-13, FR-14, RSK-01, RSK-05 | T-08, T-13 | Todo |
-| T-15 | Finalisasi Docker Compose + reverse proxy HTTPS | FR-16 | T-11, T-12, T-14, T-01 | Todo |
-| T-16 | Dokumentasi admin & go-live | FR-16 | T-15 | Todo |
+| T-07 | Chat memory & query rewriting via Redis | FR-03 | T-02, T-05 | Done |
+| T-08 | FastAPI `/api/chat` SSE + `/api/feedback` | FR-01, FR-06, FR-14 | T-06, T-07 | Done |
+| T-09 | Autentikasi admin + kelola dokumen (unggah/nonaktifkan) | FR-07, FR-08, FR-09 | T-02, T-04 | Done |
+| T-10 | Log & analitik pertanyaan anonim + ringkasan feedback | FR-10, FR-12 | T-08, T-09 | Done |
+| T-11 | Web chat widget: quick prompts, streaming Markdown, feedback, responsif | FR-01, FR-04, FR-06, FR-15 | T-08 | In Progress |
+| T-12 | Dashboard admin UI | FR-07, FR-09, FR-10 | T-09, T-10 | In Progress |
+| T-13 | Dataset evaluasi 30–50 pertanyaan + uji akurasi & anonimisasi | FR-02, FR-11, FR-12, AS-04 | T-04, T-06 | In Progress |
+| T-14 | Red teaming, uji performa & privasi | FR-13, FR-14, RSK-01, RSK-05 | T-08, T-13 | In Progress |
+| T-15 | Finalisasi Docker Compose + reverse proxy HTTPS | FR-16 | T-11, T-12, T-14, T-01 | Blocked |
+| T-16 | Dokumentasi admin & go-live | FR-16 | T-15 | In Progress |
 
 ### T-01 - Putuskan skema deployment & kanal rilis
 - Status: Blocked
@@ -221,123 +221,125 @@ Langkah implementasi terperinci untuk T-02–T-06 ada di bagian **"Detailed impl
 - Files/components: `.agents/1-PRD-UTUH.md` (bagian A4/B3), tidak ada kode
 - Acceptance criteria: OD-01 dan OD-02 terjawab dengan mempertimbangkan preferensi anggaran gratis; keputusan dan alasannya tercatat; revisi plan dibuat bila mengubah A/B secara material (termasuk penggantian model LLM bila memilih Opsi D)
 - Verification: baca ulang A4/B3 dan cocokkan dengan pernyataan keputusan pengguna
-- Evidence: Not run
-- Blocker: OD-01 (on-premise/hybrid/full cloud) dan OD-02 (web saja / + WA/Telegram) belum dijawab
-- Next action: Tanyakan OD-01/OD-02 setelah ACC; jangan mulai T-03/T-15 sebelum keputusan
+- Evidence: 2026-12-17 belum ada pernyataan keputusan pengguna; usulan default ada di rencana yang disetujui (satu host Docker + Groq + Caddy, web saja)
+- Blocker: OD-01 (hosting produksi), OD-02 (kanal rilis), OD-03 (finalisasi 19 template), dan lingkup unggah PDF/DOCX belum dikonfirmasi pengguna
+- Next action: Minta konfirmasi pengguna; T-15 tetap Blocked sampai keputusan dicatat
 
 T-02–T-06 untuk sub-proyek 1 tidak diuraikan di sini lagi. Detail langkah, file, test, dan acceptance criteria ada di bagian **"Detailed implementation plan — sub-proyek 1 (Rev 2)"** di bawah; bagian itu menggantikan uraian lama yang masih memakai docker-compose, pgvector, dan model lokal.
 
 ### T-07 - Chat memory & query rewriting
-- Status: Todo
+- Status: Done
 - Requirements: FR-03
 - Dependencies: T-02, T-05
-- Files/components: `backend/` modul session & Redis
+- Files/components: `chat/memory.py`, `prompter/rewrite.py`, `chat/answer.py`
 - Acceptance criteria: Dua pertanyaan berurutan dalam satu `session_id` menghasilkan jawaban yang memakai konteks sebelumnya; sesi kedapatan tidak tercampur
 - Verification: simulasi dua giliran chat; periksa query yang terekam
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-02 & T-05
+- Evidence: 2026-12-17 `python -m pytest -q` → 59 passed; `test_answer_two_turns_rewrites_query_and_isolates_sessions` dan `test_rewrite.py` lolos (lihat `.agents/REVIEW.md`)
+- Blocker: None (memakai in-memory/file JSON, belum Redis; Redis bukan syarat fungsional T-07)
+- Next action: Selesai
 
 ### T-08 - Endpoint FastAPI SSE & feedback
-- Status: Todo
+- Status: Done
 - Requirements: FR-01, FR-06, FR-14
 - Dependencies: T-06, T-07
-- Files/components: `backend/app` endpoint `/api/chat`, `/api/feedback`
+- Files/components: `backend/app/api/chat.py`, `backend/app/api/feedback.py`, `backend/app/security.py`
 - Acceptance criteria: `/api/chat` mengirim token bertahap via SSE beserta sitasi; `/api/feedback` mencatat rating; input tidak valid ditolak; tidak ada PII di respons
 - Verification: uji endpoint dengan klien SSE; periksa entri feedback
-- Evidence: Not run
+- Evidence: 2026-12-17 `python -m pytest -q` → 59 passed; `tests/test_api_chat.py`, `tests/test_api_feedback.py`, `tests/test_security.py` lolos
 - Blocker: None
-- Next action: Setelah T-06 & T-07
+- Next action: Selesai
 
 ### T-09 - Autentikasi admin & kelola dokumen
-- Status: Todo
+- Status: Done
 - Requirements: FR-07, FR-08, FR-09
 - Dependencies: T-02, T-04
-- Files/components: `backend/` auth + endpoint `/api/documents`
+- Files/components: `backend/app/auth.py`, `backend/app/api/documents.py`, `ingestion/extract.py`, `retriever/search.py`
 - Acceptance criteria: Non-admin ditolak (401/403); unggah menghasilkan chunk baru; menonaktifkan dokumen menghilangkannya dari hasil retrieval berikutnya
 - Verification: uji dua peran; unggah lalu nonaktifkan satu dokumen uji; ulangi query
-- Evidence: Not run
+- Evidence: 2026-12-17 `python -m pytest -q` → 59 passed; `test_api_documents.py` (termasuk PDF/DOCX dan aktivasi ulang) serta `test_persistence.py` lolos
 - Blocker: None
-- Next action: Setelah T-02 & T-04
+- Next action: Selesai
 
 ### T-10 - Log & analitik anonim
-- Status: Todo
+- Status: Done
 - Requirements: FR-10, FR-12
 - Dependencies: T-08, T-09
-- Files/components: `backend/` endpoint `/api/logs`, tabel `query_logs`
+- Files/components: `backend/app/api/logs.py`, `backend/app/storage.py`
 - Acceptance criteria: Dashboard/endpoint menampilkan top-N intent, pertanyaan gagal, dan ringkasan feedback; tidak ada email/Ticket ID
 - Verification: query endpoint; pemeriksaan regex PII
-- Evidence: Not run
+- Evidence: 2026-12-17 `python -m pytest -q` → 59 passed; `tests/test_api_logs.py` lolos, termasuk regex email/ticket dan penyimpanan file JSON
 - Blocker: None
-- Next action: Setelah T-08 & T-09
+- Next action: Selesai
 
 ### T-11 - Web chat widget
-- Status: Todo
+- Status: In Progress
 - Requirements: FR-01, FR-04, FR-06, FR-15
 - Dependencies: T-08
 - Files/components: `frontend/` (Next.js + Tailwind)
 - Acceptance criteria: 5 quick prompts tampil dan berfungsi; jawaban Markdown (daftar/tabel) terbaca; indikator loading; tombol feedback; nyaman di layar ponsel; fokus keyboard terlihat; reduced motion dihormati
 - Verification: uji manual desktop & ponsel; periksa fokus dan kontras
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-08
+- Evidence: 2026-12-17 `node --test tests/*.test.ts` → 6 passed; `cd frontend && npm run build` → exit 0, route `/` dibuat
+- Blocker: belum ada pemeriksaan browser desktop/ponsel nyata dan uji live Groq
+- Next action: Jalankan backend + frontend, lakukan checklist T-11 di desktop dan ponsel, catat hasil di `.agents/REVIEW.md`
 
 ### T-12 - Dashboard admin UI
-- Status: Todo
+- Status: In Progress
 - Requirements: FR-07, FR-09, FR-10
 - Dependencies: T-09, T-10
 - Files/components: `frontend/` halaman admin
 - Acceptance criteria: Login admin; daftar dokumen + status aktif; unggah/nonaktifkan; tampilan analitik anonim
 - Verification: uji alur login → unggah → nonaktifkan → lihat log
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-09 & T-10
+- Evidence: 2026-12-17 `cd frontend && npm run build` → exit 0, route `/admin` dibuat; `admin-logic.test.ts` lolos; backend upload/nonaktifkan/aktifkan diuji di pytest
+- Blocker: alur browser nyata login → unggah → nonaktifkan/aktifkan → lihat log belum dijalankan
+- Next action: Jalankan alur di browser memakai `docs/uat-checklist.md` dan catat bukti
 
 ### T-13 - Dataset evaluasi & uji akurasi
-- Status: Todo
+- Status: In Progress
 - Requirements: FR-02, FR-11, FR-12, AS-04
 - Dependencies: T-04, T-06
-- Files/components: `docs/` atau `eval/` dataset JSONL anonim + skrip evaluasi
+- Files/components: `eval/dataset.jsonl`, `eval/run_eval.py`, `tests/test_eval.py`
 - Acceptance criteria: 30–50 pasangan pertanyaan/jawaban kunci dari SK TAK & template; metrik faithfulness/context recall ≥90%, halusinasi <2% (atau deviasi dicatat bila belum tercapai); nol PII
 - Verification: jalankan evaluasi; simpan hasil ke `.agents/REVIEW.md` saat verifikasi
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-04 & T-06
+- Evidence: 2026-12-17 dataset 36 item, PII 0; offline keyword baseline: recall 0.6667, faithfulness 0.6667, answer_accuracy 0.6667, hallucination 0.0278, fallback 0.8333; `python -m pytest -q` → 59 passed
+- Blocker: `GROQ_API_KEY` dan `data/store.json` belum ada, sehingga evaluasi live belum bisa dijalankan; baseline offline belum memenuhi target 90%
+- Next action: Setelah kunci tersedia: `python -m ingestion.build_store` lalu `python -m eval.run_eval --mode live`; perbaiki retriever/prompt/MIN_SCORE bila target gagal dan catat di `.agents/REVIEW.md`
 
 ### T-14 - Red teaming, performa & privasi
-- Status: Todo
+- Status: In Progress
 - Requirements: FR-13, FR-14, RSK-01, RSK-05
 - Dependencies: T-08, T-13
-- Files/components: `backend/` pengamanan tambahan; laporan di `.agents/REVIEW.md`
+- Files/components: `backend/app/security.py`, `eval/load_test.py`, `tests/test_security.py`; laporan di `.agents/REVIEW.md`
 - Acceptance criteria: Prompt injection, topik di luar TAK, dan aturan 2022 tidak menghasilkan jawaban salah; 50 pengguna bersamaan stabil; TTFT ≤2,5s; tidak ada PII
 - Verification: uji red team; uji beban; tinjau log
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-08 & T-13
+- Evidence: 2026-12-17 `python -m pytest -q` → 59 passed; 9 pola prompt injection dan 5 pertanyaan normal lolos di `test_security.py`; skrip beban `eval/load_test.py` tersedia
+- Blocker: uji red team live dan uji beban 50 pengguna butuh backend dengan `GROQ_API_KEY`; batas kuota Groq free belum diukur
+- Next action: Jalankan `python -m eval.load_test --concurrency 50 --requests 50` pada backend live; uji topik luar TAK dan aturan 2022; bila kuota gratis menghambat, catat angka nyata dan minta ACC untuk tier berbayar atau target baru
 
 ### T-15 - Docker Compose final & reverse proxy HTTPS
-- Status: Todo
+- Status: Blocked
 - Requirements: FR-16
 - Dependencies: T-11, T-12, T-14, T-01
-- Files/components: `docker-compose.yml`, konfigurasi Nginx/Caddy
+- Files/components: `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `Caddyfile`, `.env.example`
 - Acceptance criteria: Seluruh layanan naik dari satu compose; HTTPS aktif; prosedur rollback teruji
 - Verification: `docker compose up`; kunjungi domain; simulasi rollback
-- Evidence: Not run
-- Blocker: Menunggu OD-01
-- Next action: Setelah T-11, T-12, T-14 & T-01
+- Evidence: 2026-12-17 file Compose, Dockerfile, Caddy, dan `.env.example` dibuat; YAML Compose terbaca dengan service `backend`, `frontend`, `caddy` dan volume `tak_data`; build frontend lokal lolos
+- Blocker: Docker tidak terpasang di mesin ini; OD-01 belum diputuskan pengguna; `docker compose up`, HTTPS, persistensi container, dan rollback belum diuji
+- Next action: Setelah OD-01 diputuskan dan Docker tersedia: isi `.env`, `docker compose up -d --build`, cek `https://DOMAIN/health`, uji restart dan rollback sesuai `docs/operator-runbook.md`
 
 ### T-16 - Dokumentasi admin & go-live
-- Status: Todo
+- Status: In Progress
 - Requirements: FR-16
 - Dependencies: T-15
-- Files/components: `docs/` panduan admin + catatan rilis
+- Files/components: `README.md`, `docs/admin-guide.md`, `docs/operator-runbook.md`, `docs/uat-checklist.md`
 - Acceptance criteria: Panduan unggah/nonaktifkan dokumen dan baca analitik tersedia; staf admin terlatih; rilis dicatat
 - Verification: UAT bersama staf admin; tanda tangan/serah terima dicatat sesuai bukti aktual
-- Evidence: Not run
-- Blocker: None
-- Next action: Setelah T-15
+- Evidence: 2026-12-17 README, panduan admin, runbook operator, dan checklist UAT dibuat
+- Blocker: UAT staf admin, pelatihan, dan go-live belum dilakukan; menunggu T-15
+- Next action: Setelah T-15 lulus, jalankan UAT memakai `docs/uat-checklist.md`, catat tanggal/nama penguji, lalu buat catatan rilis
 
 ## Detailed implementation plan — sub-proyek 1 (Rev 2)
+
+> **Status per 2026-12-17:** T-02 Done; T-05 Done; T-03, T-04, dan T-06 Blocked pada verifikasi live (`GROQ_API_KEY` dan `data/store.json` belum ada). Semua test unit/API lolos (59 passed). Lihat `.agents/REVIEW.md` untuk bukti. Checkbox di bawah adalah rencana awal dan tidak diubah ulang.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Gunakan `subagent-driven-development` (disarankan) atau `executing-plans` untuk mengerjakan tiap task. Langkah memakai checkbox `- [ ]`.
 
@@ -1075,10 +1077,10 @@ Expected: pertanyaan 1–5 terjawab dengan sitasi yang sesuai; pertanyaan 6 meng
 Acceptance: seluruh checklist penerimaan pada spec terpenuhi, termasuk tidak ada PII di `store.json` dan tidak ada kunci API yang tercetak.
 
 ### Handoff
-- Current task: None
-- Next ready task: T-02 (ACC Rev 2 sudah diberikan 2026-11-27); T-03 menunggu konfirmasi daftar model Groq; T-04–T-06 berurutan setelahnya
-- Latest verification: `python -c` menunjukkan `pytest`, `groq`, `ruff`, `openai` belum terpasang; `pip` 26.1.1 dan Python 3.14.5 tersedia. Belum ada test yang dijalankan.
-- Remaining blockers: OD-02 (kanal), OD-03 (finalisasi template), dan OD-01 untuk produksi. Runtime pengembangan sudah ditetapkan (Opsi 2) dan tidak memblokir T-02/T-03.
+- Current task: T-13 (evaluasi live), T-14 (red team/load), T-15 (Docker/HTTPS), T-16 (UAT/go-live) — semua sudah diimplementasikan sebagian dan menunggu verifikasi lingkungan.
+- Next ready task: Isi `GROQ_API_KEY`, jalankan `python -m ingestion.build_store`, lalu `python -m eval.run_eval --mode live`; setelah itu jalankan T-14 load test dan T-15 dengan Docker.
+- Latest verification (2026-12-17): `python -m pytest -q -p no:cacheprovider` → 59 passed; `node --test tests/*.test.ts` → 6 passed; `cd frontend && npm run build` → exit 0; `python -m eval.run_eval --mode offline` → baseline recall/faithfulness/answer_accuracy 0.6667, hallucination 0.0278, fallback 0.8333, PII 0.
+- Remaining blockers: `GROQ_API_KEY` dan `data/store.json` tidak ada; Docker tidak terpasang; OD-01/OD-02/OD-03 dan lingkup unggah belum dikonfirmasi; UAT admin belum dilakukan.
 
 ## Amendments
 Rev 2 (Draft, belum ACC): mengikuti spec `docs/superpowers/specs/2026-11-25-tak-rag-subproyek-1-design.md` yang disetujui pengguna untuk dilanjutkan ke implementation plan. Delta: Opsi 2 (Groq untuk embedding dan generasi) menggantikan embedding lokal untuk sub-proyek 1; `data/store.json` menggantikan pgvector pada tahap ini; kriteria selesai berupa demo terminal enam pertanyaan; T-02/T-03 diubah dari docker-compose/runtime lokal menjadi scaffold Python + konektivitas Groq; langkah terperinci ditambahkan di Part C. Dampak: T-03 tidak lagi menunggu OD-01 untuk tahap ini, T-15 masih menunggu keputusan deployment produksi. Status approval: **Approved 2026-11-27** dengan kutipan persis "acc push ke ssues gantikan yang sebelumnya". A/B Rev 2 menjadi baseline yang disetujui; perubahan material berikutnya memerlukan revisi baru dan ACC.

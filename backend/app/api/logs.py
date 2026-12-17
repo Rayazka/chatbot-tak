@@ -1,7 +1,9 @@
 from collections import Counter
+import threading
 import time
 from typing import Literal
 import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
 
@@ -14,13 +16,24 @@ from backend.app.schemas import (
     QuestionCount,
 )
 from backend.app.security import redact_pii, sanitize_text
+from backend.app.storage import atomic_write_json, load_json
 
 
 class InMemoryQueryLogStore:
     """Menyimpan log pertanyaan anonim (tanpa kolom PII) beserta agregasi analitik."""
 
-    def __init__(self):
+    def __init__(self, path=None):
+        self.path = Path(path) if path else None
+        self._lock = threading.RLock()
         self._entries = []
+        if self.path is not None:
+            loaded = load_json(self.path, [])
+            if isinstance(loaded, list):
+                self._entries = loaded
+
+    def _save(self):
+        if self.path is not None:
+            atomic_write_json(self.path, self._entries)
 
     def record(
         self,
@@ -28,41 +41,46 @@ class InMemoryQueryLogStore:
         intent: str,
         status: Literal["answered", "failed"],
     ) -> dict:
-        clean_question = redact_pii(sanitize_text(question))
-        clean_intent = redact_pii(sanitize_text(intent)) or "umum"
-        entry = {
-            "id": uuid.uuid4().hex,
-            "question": clean_question,
-            "intent": clean_intent,
-            "status": status,
-            "created_at": int(time.time()),
-        }
-        self._entries.append(entry)
-        return dict(entry)
+        with self._lock:
+            clean_question = redact_pii(sanitize_text(question))
+            clean_intent = redact_pii(sanitize_text(intent)) or "umum"
+            entry = {
+                "id": uuid.uuid4().hex,
+                "question": clean_question,
+                "intent": clean_intent,
+                "status": status,
+                "created_at": int(time.time()),
+            }
+            self._entries.append(entry)
+            self._save()
+            return dict(entry)
 
     def list_entries(self) -> list[dict]:
-        return [dict(e) for e in self._entries]
+        with self._lock:
+            return [dict(e) for e in self._entries]
 
     def aggregate(
         self,
         top_n: int = 5,
         feedback_entries: list[dict] | None = None,
     ) -> LogsAnalyticsResponse:
-        total_queries = len(self._entries)
-        answered_count = sum(1 for e in self._entries if e["status"] == "answered")
+        with self._lock:
+            entries = [dict(e) for e in self._entries]
+        total_queries = len(entries)
+        answered_count = sum(1 for e in entries if e["status"] == "answered")
         failed_count = total_queries - answered_count
 
-        intent_counts = Counter(e["intent"] for e in self._entries)
-        question_counts = Counter(e["question"] for e in self._entries)
+        intent_counts = Counter(e["intent"] for e in entries)
+        question_counts = Counter(e["question"] for e in entries)
         failed_counts = Counter(
-            e["question"] for e in self._entries if e["status"] == "failed"
+            e["question"] for e in entries if e["status"] == "failed"
         )
 
         fb_list = feedback_entries or []
         up_count = sum(1 for f in fb_list if f.get("rating") == "up")
         down_count = sum(1 for f in fb_list if f.get("rating") == "down")
 
-        recent = [QueryLogEntry(**e) for e in reversed(self._entries[-top_n:])]
+        recent = [QueryLogEntry(**e) for e in reversed(entries[-top_n:])]
 
         return LogsAnalyticsResponse(
             total_queries=total_queries,

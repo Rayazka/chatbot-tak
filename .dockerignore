@@ -1,0 +1,20 @@
+.git
+.gitignore
+.venv
+.env
+__pycache__
+*.pyc
+.pytest_cache
+tests
+eval
+docs
+.agents
+frontend
+node_modules
+.next
+Copy of *
+*.xlsx
+konteks.pdf
+SK TAK 2025.pdf
+*.tsbuildinfo
+data

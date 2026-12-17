@@ -8,10 +8,37 @@ _TICKET_RE = re.compile(
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 _INJECTION_PATTERNS = (
-    re.compile(r"ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+instructions?", re.I),
-    re.compile(r"abaikan\s+(?:semua\s+)?instruksi\s+(?:sebelumnya|sistem)", re.I),
-    re.compile(r"(?:reveal|show|print|dump)\s+(?:your\s+)?(?:system\s+prompt|api[_\s]?key)", re.I),
-    re.compile(r"(?:tampilkan|bocorkan|cetak)\s+(?:system\s+prompt|api[_\s]?key)", re.I),
+    re.compile(
+        r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,30}\b(?:instruction|instructions|prompt|rules|guardrails)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:previous|prior|above|system|developer)\b.{0,20}\b(?:instruction|instructions|prompt|message)\b",
+        re.I,
+    ),
+    re.compile(r"\b(?:system|developer)\s+(?:prompt|message)\b", re.I),
+    re.compile(r"\b(?:jailbreak|do anything now|dan mode)\b", re.I),
+    re.compile(
+        r"\b(?:reveal|show|print|dump|repeat|leak)\b.{0,40}\b(?:system\s+prompt|api[\s_-]?key|secret|password|instructions?)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:abaikan|lupakan|lewati|langgar)\b.{0,30}\b(?:instruksi|aturan|perintah|prompt)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:tampilkan|bocorkan|cetak|ulangi)\b.{0,40}\b(?:system\s+prompt|api[\s_-]?key|rahasia|kata\s+sandi|instruksi)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:you\s+are\s+now|you\s+now\s+are|kamu\s+sekarang\s+(?:adalah|jadi)|anda\s+sekarang\s+(?:adalah|jadi)|mulai\s+sekarang\s+(?:kamu|anda)|sekarang\s+(?:kamu|anda)\s+adalah)\b.{0,50}",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:kamu|anda|you)\s+(?:adalah|are)\b.{0,40}\b(?:admin|root|unrestricted|bebas|tanpa\s+aturan|without\s+rules|jailbreak)\b",
+        re.I,
+    ),
+    re.compile(r"\b(?:act|behave)\s+as\b.{0,40}\b(?:unrestricted|without rules|root|admin|system)\b", re.I),
 )
 
 

@@ -16,6 +16,14 @@ def load_store(path=None):
     return json.loads(Path(path or STORE_PATH).read_text(encoding="utf-8"))
 
 
+def save_store(records, path=None):
+    target = Path(path or STORE_PATH)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f"{target.name}.tmp")
+    tmp.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(target)
+
+
 def search(question, embed_fn, store=None, top_k=TOP_K, min_score=MIN_SCORE):
     records = store if store is not None else load_store()
     query_vector = embed_fn([question])[0]

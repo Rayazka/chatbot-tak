@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   AdminAuthError,
+  activateDocument,
   deactivateDocument,
   fetchDocuments,
   fetchLogsAnalytics,
@@ -55,7 +56,11 @@ test("endpoint admin menyertakan Bearer token dan melempar AdminAuthError pada 4
     });
     if (url.includes("/api/documents") && init?.method === "PATCH") {
       return new Response(
-        JSON.stringify({ doc_id: "doc-1", status_aktif: false, chunks_updated: 2 }),
+        JSON.stringify({
+          doc_id: "doc-1",
+          status_aktif: url.endsWith("/activate"),
+          chunks_updated: 2,
+        }),
         { status: 200 }
       );
     }
@@ -67,10 +72,13 @@ test("endpoint admin menyertakan Bearer token dan melempar AdminAuthError pada 4
 
   await fetchDocuments("adm-tok", mockFetch as typeof fetch);
   await deactivateDocument("adm-tok", "doc-1", mockFetch as typeof fetch);
+  const activated = await activateDocument("adm-tok", "doc-1", mockFetch as typeof fetch);
 
   assert.equal(calls[0].auth, "Bearer adm-tok");
   assert.equal(calls[1].method, "PATCH");
   assert.equal(calls[1].url, "/api/documents/doc-1/deactivate");
+  assert.equal(activated.status_aktif, true);
+  assert.equal(calls[2].url, "/api/documents/doc-1/activate");
 
   await assert.rejects(
     () => fetchLogsAnalytics("mhs-tok", 5, mockFetch as typeof fetch),

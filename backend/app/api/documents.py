@@ -11,18 +11,30 @@ from backend.app.schemas import (
     DocumentUploadResponse,
 )
 from config.groq_client import make_client
-from config.settings import EMBED_MODEL, STORE_PATH
+from config.settings import EMBED_MODEL
 from ingestion.chunker import chunk_markdown, chunk_templates
-from retriever.search import load_store
+from ingestion.extract import DocumentExtractionError, extract_text
+from retriever.search import load_store, save_store
 
-_ALLOWED_EXTENSIONS = {".md", ".markdown", ".txt", ".csv"}
+_ALLOWED_EXTENSIONS = {".md", ".markdown", ".txt", ".csv", ".pdf", ".docx"}
 _MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 
 
 def _ensure_vector_store(state) -> list[dict]:
     if state.vector_store is None:
-        state.vector_store = load_store() if STORE_PATH.exists() else []
+        store_path = getattr(state, "vector_store_path", None)
+        state.vector_store = (
+            load_store(store_path)
+            if store_path is not None and Path(store_path).exists()
+            else []
+        )
     return state.vector_store
+
+
+def _persist_vector_store(state) -> None:
+    store_path = getattr(state, "vector_store_path", None)
+    if store_path is not None and state.vector_store is not None:
+        save_store(state.vector_store, store_path)
 
 
 def _default_embed_fn(client):
@@ -74,7 +86,7 @@ def create_documents_router() -> APIRouter:
         "/documents",
         response_model=DocumentUploadResponse,
         status_code=status.HTTP_201_CREATED,
-        summary="Unggah dokumen MD/CSV, buat chunk dan embedding (admin)",
+        summary="Unggah dokumen MD/TXT/CSV/PDF/DOCX, buat chunk dan embedding (admin)",
     )
     async def upload_document(
         request: Request,
@@ -88,7 +100,7 @@ def create_documents_router() -> APIRouter:
         if ext not in _ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                detail=f"Format file '{ext or 'unknown'}' belum didukung. Gunakan .md, .txt, atau .csv.",
+                detail=f"Format file '{ext or 'unknown'}' belum didukung. Gunakan .md, .txt, .csv, .pdf, atau .docx.",
             )
 
         raw_bytes = await file.read()
@@ -103,12 +115,18 @@ def create_documents_router() -> APIRouter:
                 detail="Ukuran file melebihi batas 2 MB.",
             )
 
+        try:
+            text, is_template = extract_text(ext, raw_bytes)
+        except DocumentExtractionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+
         source_name = (sumber or Path(filename).stem).strip() or filename
-        if ext == ".csv":
-            text = raw_bytes.decode("utf-8-sig")
+        if is_template:
             chunks, _ = chunk_templates(text)
         else:
-            text = raw_bytes.decode("utf-8")
             chunks = chunk_markdown(text, source=source_name)
 
         if not chunks:
@@ -122,6 +140,7 @@ def create_documents_router() -> APIRouter:
             chunk["id"] = f"{doc_id}-{idx:04d}"
             chunk["metadata"]["doc_id"] = doc_id
             chunk["metadata"]["sumber"] = source_name
+            chunk["metadata"]["bagian"] = chunk["metadata"].get("bagian") or source_name
             chunk["metadata"]["tahun_berlaku"] = tahun_berlaku
             chunk["metadata"]["status_aktif"] = True
 
@@ -143,6 +162,8 @@ def create_documents_router() -> APIRouter:
             chunk["embedding"] = vector
             store.append(chunk)
             added += 1
+        if added:
+            _persist_vector_store(state)
 
         return DocumentUploadResponse(
             doc_id=doc_id,
@@ -151,6 +172,26 @@ def create_documents_router() -> APIRouter:
             status_aktif=True,
             chunks_added=added,
             errors=errors,
+        )
+
+    def _set_status(request: Request, doc_id: str, active: bool):
+        store = _ensure_vector_store(request.app.state)
+        updated = 0
+        for record in store:
+            meta = record.get("metadata", {})
+            if meta.get("doc_id") == doc_id or meta.get("sumber") == doc_id:
+                meta["status_aktif"] = active
+                updated += 1
+        if updated == 0:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Dokumen '{doc_id}' tidak ditemukan.",
+            )
+        _persist_vector_store(request.app.state)
+        return DocumentDeactivateResponse(
+            doc_id=doc_id,
+            status_aktif=active,
+            chunks_updated=updated,
         )
 
     @router.patch(
@@ -163,22 +204,18 @@ def create_documents_router() -> APIRouter:
         request: Request,
         _admin: str = Depends(require_admin),
     ):
-        store = _ensure_vector_store(request.app.state)
-        updated = 0
-        for record in store:
-            meta = record.get("metadata", {})
-            if meta.get("doc_id") == doc_id or meta.get("sumber") == doc_id:
-                meta["status_aktif"] = False
-                updated += 1
-        if updated == 0:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Dokumen '{doc_id}' tidak ditemukan.",
-            )
-        return DocumentDeactivateResponse(
-            doc_id=doc_id,
-            status_aktif=False,
-            chunks_updated=updated,
-        )
+        return _set_status(request, doc_id, False)
+
+    @router.patch(
+        "/documents/{doc_id}/activate",
+        response_model=DocumentDeactivateResponse,
+        summary="Aktifkan kembali dokumen yang sebelumnya dinonaktifkan (admin)",
+    )
+    def activate_document(
+        doc_id: str,
+        request: Request,
+        _admin: str = Depends(require_admin),
+    ):
+        return _set_status(request, doc_id, True)
 
     return router

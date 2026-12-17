@@ -8,6 +8,7 @@ import {
   AdminSession,
   DocumentSummary,
   LogsAnalytics,
+  activateDocument,
   deactivateDocument,
   fetchDocuments,
   fetchLogsAnalytics,
@@ -34,7 +35,7 @@ export function AdminDashboard() {
   const [sumber, setSumber] = useState("");
   const [tahunBerlaku, setTahunBerlaku] = useState("2025");
   const [isUploading, setIsUploading] = useState(false);
-  const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   async function loadDashboardData(accessToken: string) {
     const [docs, logs] = await Promise.all([
@@ -155,16 +156,20 @@ export function AdminDashboard() {
     }
   }
 
-  async function handleDeactivate(docId: string) {
-    if (!isAdminSessionValid(session) || !session || deactivatingId) return;
+  async function handleStatusChange(docId: string, active: boolean) {
+    if (!isAdminSessionValid(session) || !session || updatingId) return;
 
     setActionMessage(null);
     setActionError(null);
-    setDeactivatingId(docId);
+    setUpdatingId(docId);
     try {
-      const result = await deactivateDocument(session.accessToken, docId);
+      const result = active
+        ? await activateDocument(session.accessToken, docId)
+        : await deactivateDocument(session.accessToken, docId);
       setActionMessage(
-        `Dokumen "${result.doc_id}" dinonaktifkan (${result.chunks_updated} chunk diperbarui).`
+        active
+          ? `Dokumen "${result.doc_id}" diaktifkan kembali (${result.chunks_updated} chunk diperbarui).`
+          : `Dokumen "${result.doc_id}" dinonaktifkan (${result.chunks_updated} chunk diperbarui).`
       );
       await loadDashboardData(session.accessToken);
     } catch (err) {
@@ -172,9 +177,11 @@ export function AdminDashboard() {
         clearSession(err.message);
         return;
       }
-      setActionError(err instanceof Error ? err.message : "Gagal menonaktifkan dokumen.");
+      setActionError(
+        err instanceof Error ? err.message : "Gagal mengubah status dokumen."
+      );
     } finally {
-      setDeactivatingId(null);
+      setUpdatingId(null);
     }
   }
 
@@ -335,7 +342,7 @@ export function AdminDashboard() {
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
             >
               <h3 className="text-base font-bold text-slate-900">
-                Unggah Dokumen Pengetahuan (.md, .txt, .csv)
+                Unggah Dokumen Pengetahuan (.md, .txt, .csv, .pdf, .docx)
               </h3>
               <form
                 onSubmit={(e) => void handleUpload(e)}
@@ -348,7 +355,7 @@ export function AdminDashboard() {
                   <input
                     id="doc-file"
                     type="file"
-                    accept=".md,.markdown,.txt,.csv"
+                    accept=".md,.markdown,.txt,.csv,.pdf,.docx"
                     required
                     onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                     className="mt-1 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 file:mr-3 file:rounded-lg file:border-0 file:bg-[#B6252A] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6252A]"
@@ -443,11 +450,21 @@ export function AdminDashboard() {
                           <td className="px-3 py-2.5">
                             <button
                               type="button"
-                              disabled={!doc.status_aktif || deactivatingId === doc.doc_id}
-                              onClick={() => void handleDeactivate(doc.doc_id)}
-                              className="min-h-[36px] rounded-lg border border-red-300 px-3 py-1 text-xs font-semibold text-[#9B1C20] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6252A] disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
+                              disabled={updatingId === doc.doc_id}
+                              onClick={() =>
+                                void handleStatusChange(doc.doc_id, !doc.status_aktif)
+                              }
+                              className={`min-h-[36px] rounded-lg border px-3 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6252A] disabled:cursor-not-allowed disabled:opacity-50 ${
+                                doc.status_aktif
+                                  ? "border-red-300 text-[#9B1C20] hover:bg-red-50"
+                                  : "border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                              }`}
                             >
-                              {deactivatingId === doc.doc_id ? "Memproses..." : "Nonaktifkan"}
+                              {updatingId === doc.doc_id
+                                ? "Memproses..."
+                                : doc.status_aktif
+                                  ? "Nonaktifkan"
+                                  : "Aktifkan"}
                             </button>
                           </td>
                         </tr>
