@@ -4,6 +4,7 @@ from chat.answer import answer
 from chat.memory import InMemorySessionStore
 from config.groq_client import make_client
 from config.settings import EMBED_MODEL
+from retriever.tfidf import DEFAULT_VOCAB_PATH, load_tfidf_embedder
 
 
 def run():
@@ -11,9 +12,12 @@ def run():
     memory = InMemorySessionStore()
     session_id = uuid.uuid4().hex
 
-    def embed_fn(texts):
-        response = client.embeddings.create(model=EMBED_MODEL, input=texts)
-        return [item.embedding for item in response.data]
+    if DEFAULT_VOCAB_PATH.exists():
+        embed_fn = load_tfidf_embedder(DEFAULT_VOCAB_PATH)
+    else:
+        def embed_fn(texts):
+            response = client.embeddings.create(model=EMBED_MODEL, input=texts)
+            return [item.embedding for item in response.data]
 
     print("Chatbot TAK. Ketik 'keluar' untuk berhenti.")
     while True:

@@ -1,9 +1,11 @@
 import json
+import os
 from pathlib import Path
 
 from config.groq_client import make_client
 from config.settings import EMBED_MODEL, SOURCE_CSV, SOURCE_MD, STORE_PATH
 from ingestion.chunker import chunk_markdown, chunk_templates
+from retriever.tfidf import fit_tfidf, save_tfidf_model, transform_tfidf
 
 
 def embed_with_groq(texts, client=None):
@@ -17,7 +19,6 @@ def embed_with_groq(texts, client=None):
 
 
 def build_store(embed_fn=None, md_path=None, csv_path=None, out_path=None):
-    embed_fn = embed_fn or embed_with_groq
     md_path = Path(md_path or SOURCE_MD)
     csv_path = Path(csv_path or SOURCE_CSV)
     out_path = Path(out_path or STORE_PATH)
@@ -25,6 +26,14 @@ def build_store(embed_fn=None, md_path=None, csv_path=None, out_path=None):
     chunks = chunk_markdown(md_path.read_text(encoding="utf-8"))
     templates, skipped = chunk_templates(csv_path.read_text(encoding="utf-8-sig"))
     records = chunks + templates
+
+    if embed_fn is None:
+        if os.environ.get("EMBED_PROVIDER", "tfidf").lower() == "groq":
+            embed_fn = embed_with_groq
+        else:
+            model = fit_tfidf([r["teks"] for r in records])
+            save_tfidf_model(model, out_path.parent / "tfidf_vocab.json")
+            embed_fn = lambda texts: transform_tfidf(texts, model)
 
     errors = 0
     for record, vector in zip(records, embed_fn([r["teks"] for r in records])):

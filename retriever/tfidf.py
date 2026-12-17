@@ -1,0 +1,53 @@
+from collections import Counter
+import json
+import math
+from pathlib import Path
+import re
+
+DEFAULT_VOCAB_PATH = Path("data/tfidf_vocab.json")
+
+
+def tokenize(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def fit_tfidf(texts: list[str]) -> dict:
+    doc_freq = Counter()
+    for text in texts:
+        doc_freq.update(set(tokenize(text)))
+    vocab = sorted(doc_freq.keys())
+    n_docs = max(len(texts), 1)
+    idf = {tok: math.log((n_docs + 1) / (doc_freq[tok] + 1)) + 1.0 for tok in vocab}
+    return {"vocab": vocab, "idf": idf}
+
+
+def transform_tfidf(texts: list[str], model: dict) -> list[list[float]]:
+    vocab = model["vocab"]
+    idf = model["idf"]
+    index = {tok: i for i, tok in enumerate(vocab)}
+    vectors = []
+    for text in texts:
+        vec = [0.0] * len(vocab)
+        counts = Counter(tokenize(text))
+        for tok, cnt in counts.items():
+            if tok in index:
+                vec[index[tok]] = cnt * idf[tok]
+        vectors.append(vec)
+    return vectors
+
+
+def save_tfidf_model(model: dict, path: Path | str = DEFAULT_VOCAB_PATH) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(json.dumps(model, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(target)
+
+
+def load_tfidf_embedder(path: Path | str = DEFAULT_VOCAB_PATH):
+    model = json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        return transform_tfidf(texts, model)
+
+    return embed

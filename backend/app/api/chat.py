@@ -9,6 +9,7 @@ from backend.app.security import is_prompt_injection, redact_pii
 from chat.answer import answer
 from config.groq_client import make_client
 from config.settings import EMBED_MODEL
+from retriever.tfidf import DEFAULT_VOCAB_PATH, load_tfidf_embedder
 
 
 def _format_sse(event: str, payload: dict) -> str:
@@ -16,6 +17,9 @@ def _format_sse(event: str, payload: dict) -> str:
 
 
 def _default_embed_fn(client):
+    if DEFAULT_VOCAB_PATH.exists():
+        return load_tfidf_embedder(DEFAULT_VOCAB_PATH)
+
     def embed(texts):
         response = client.embeddings.create(model=EMBED_MODEL, input=texts)
         return [item.embedding for item in response.data]
