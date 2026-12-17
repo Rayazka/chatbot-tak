@@ -29,13 +29,33 @@ _SYNONYM_MAP = {
 }
 
 
+def _stem_id(tok: str) -> str:
+    if len(tok) <= 4:
+        return tok
+    for suf in ("nya", "kan", "an", "i"):
+        if tok.endswith(suf) and len(tok) - len(suf) >= 3:
+            tok = tok[: -len(suf)]
+            break
+    for pref in ("meng", "meny", "mem", "men", "me", "peng", "peny", "pem", "pen", "di", "ke", "ber", "ter"):
+        if tok.startswith(pref) and len(tok) - len(pref) >= 3:
+            tok = tok[len(pref) :]
+            break
+    return tok
+
+
 def tokenize(text: str) -> list[str]:
     raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
     expanded = []
     for tok in raw_tokens:
         expanded.append(tok)
+        stemmed = _stem_id(tok)
+        if stemmed != tok:
+            expanded.append(stemmed)
         if tok in _SYNONYM_MAP:
             expanded.extend(_SYNONYM_MAP[tok])
+    # Tambahkan bigram untuk menangkap frasa seperti "diploma 3", "tak wajib", "poin minimal"
+    for a, b in zip(raw_tokens, raw_tokens[1:]):
+        expanded.append(f"{a}_{b}")
     return expanded
 
 
