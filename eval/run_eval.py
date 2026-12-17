@@ -13,6 +13,7 @@ from config.settings import EMBED_MODEL, SOURCE_CSV, SOURCE_MD, STORE_PATH
 from ingestion.chunker import chunk_markdown, chunk_templates
 from prompter.build_prompt import FALLBACK_TEXT
 from retriever.search import load_store, search
+from retriever.tfidf import DEFAULT_VOCAB_PATH, load_tfidf_embedder
 
 DEFAULT_DATASET_PATH = Path("eval/dataset.jsonl")
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -267,9 +268,12 @@ def evaluate_live(dataset_path=None, store_path=None):
     store = load_store(store_path or STORE_PATH)
     client = make_client()
 
-    def embed_fn(texts):
-        response = client.embeddings.create(model=EMBED_MODEL, input=texts)
-        return [item.embedding for item in response.data]
+    if DEFAULT_VOCAB_PATH.exists():
+        embed_fn = load_tfidf_embedder(DEFAULT_VOCAB_PATH)
+    else:
+        def embed_fn(texts):
+            response = client.embeddings.create(model=EMBED_MODEL, input=texts)
+            return [item.embedding for item in response.data]
 
     results = []
     for item in records:

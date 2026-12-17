@@ -34,5 +34,10 @@ def search(question, embed_fn, store=None, top_k=TOP_K, min_score=MIN_SCORE):
         score = cosine(query_vector, record["embedding"])
         if score >= min_score:
             scored.append({**record, "skor": round(score, 4)})
-    scored.sort(key=lambda r: r["skor"], reverse=True)
+    scored.sort(
+        key=lambda r: (
+            0 if r.get("metadata", {}).get("sumber") == "SK TAK 2025" else 1,
+            -r["skor"],
+        )
+    )
     return scored[:top_k]

@@ -7,8 +7,36 @@ import re
 DEFAULT_VOCAB_PATH = Path("data/tfidf_vocab.json")
 
 
+_SYNONYM_MAP = {
+    "d3": ["diploma", "3"],
+    "d4": ["diploma", "4"],
+    "s1": ["sarjana"],
+    "pjj": ["pendidikan", "jarak", "jauh"],
+    "ext": ["ekstensi"],
+    "gimana": ["bagaimana"],
+    "gmn": ["bagaimana"],
+    "dapet": ["mendapatkan", "memperoleh", "dapat"],
+    "dapat": ["mendapatkan", "memperoleh"],
+    "ngajuin": ["mengajukan", "pengajuan"],
+    "ajuin": ["mengajukan", "pengajuan"],
+    "bikin": ["membuat", "mengajukan"],
+    "poin": ["nilai", "poin"],
+    "minimal": ["minimal", "minimum"],
+    "minimum": ["minimal", "minimum"],
+    "syarat": ["syarat", "ketentuan"],
+    "eror": ["error", "kendala"],
+    "error": ["eror", "kendala"],
+}
+
+
 def tokenize(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
+    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    expanded = []
+    for tok in raw_tokens:
+        expanded.append(tok)
+        if tok in _SYNONYM_MAP:
+            expanded.extend(_SYNONYM_MAP[tok])
+    return expanded
 
 
 def fit_tfidf(texts: list[str]) -> dict:
